@@ -1,6 +1,6 @@
 """
 Sistem Pendaftaran & Penjadwalan Laundry Kiloan Mahasiswa
-Aplikasi web lokal berbasis Flask (satu file).
+Aplikasi web berbasis Flask (Siap Deploy ke Render).
 
 Halaman:
     /           -> Papan Pantau Publik (Antrean & Info Harga)
@@ -9,7 +9,7 @@ Halaman:
 """
 
 import csv
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 import os
 import threading
@@ -26,10 +26,16 @@ from flask import (
 )
 
 app = Flask(__name__)
-app.secret_key = "ganti-kunci-rahasia-laundry-bwi"
-PIN_ADMIN = "1234"
+app.secret_key = os.environ.get(
+    "SECRET_KEY", "ganti-kunci-rahasia-laundry-bwi"
+)
+PIN_ADMIN = os.environ.get("PIN_ADMIN", "1234")
 
-FILE_CSV = "data_laundry.csv"
+# Zona waktu WIB (UTC+7) agar jam sesuai dengan Banyuwangi saat di-deploy ke server cloud
+WIB = timezone(timedelta(hours=7))
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FILE_CSV = os.path.join(BASE_DIR, "data_laundry.csv")
 KOLOM = [
     "kode",
     "nama",
@@ -73,6 +79,10 @@ BADGE_STYLE = {
 # ----------------------------------------------------------------------
 # Fungsi Bantu: Data, Format & Privasi
 # ----------------------------------------------------------------------
+def waktu_sekarang():
+  return datetime.now(WIB)
+
+
 def baca_data():
   if not os.path.exists(FILE_CSV):
     return []
@@ -606,7 +616,7 @@ def login_admin():
 @wajib_admin
 def admin():
   data = baca_data()
-  hari_ini = datetime.now().strftime("%Y-%m-%d")
+  hari_ini = waktu_sekarang().strftime("%Y-%m-%d")
   masuk_hari_ini = [d for d in data if d["waktu_masuk"].startswith(hari_ini)]
 
   ringkas = {
@@ -661,7 +671,7 @@ def tambah_nota():
     flash("Jenis layanan tidak valid.", "galat")
   else:
     data = baca_data()
-    sekarang = datetime.now()
+    sekarang = waktu_sekarang()
     nota = {
         "kode": buat_kode_nota(data),
         "nama": nama,
@@ -716,4 +726,5 @@ def keluar():
 
 
 if __name__ == "__main__":
-  app.run(host="0.0.0.0", port=5000, debug=False)
+  port = int(os.environ.get("PORT", 5000))
+  app.run(host="0.0.0.0", port=port, debug=False)
