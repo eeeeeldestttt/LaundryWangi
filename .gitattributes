@@ -1,2 +1,11 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Data pelanggan jangan ikut ke GitHub
+data_laundry.csv
+kode_terakhir.txt
+data_laundry.lock
+*.tmp
+
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
