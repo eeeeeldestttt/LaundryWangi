@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block konten %}
+<div class="bg-[#0A192F] p-6 md:p-8 rounded-2xl border border-[#173252] flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+  <div class="space-y-2">
+    <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-950 text-sky-300 border border-sky-500/30">Pembaruan Otomatis 30 Detik</span>
+    <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Papan Pantau Antrean Cucian</h1>
+    <p class="text-sm text-slate-300">Nama dan nomor WhatsApp disamarkan demi menjaga privasi mahasiswa.</p>
+  </div>
+  <a href="{{ url_for('publik.pelanggan') }}"
+     class="bg-sky-400 hover:bg-sky-300 text-[#040B14] font-bold px-5 py-3 min-h-[44px] inline-flex items-center rounded-xl text-sm transition shrink-0">
+    Lacak Detail Nota Saya
+  </a>
+</div>
+
+<!-- Kartu Daftar Harga & Estimasi -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+  {% for k, v in layanan.items() %}
+  <div class="bg-[#0A192F] p-4 rounded-xl border border-[#173252] flex justify-between items-center">
+    <div>
+      <p class="text-xs text-slate-400">Paket Layanan</p>
+      <p class="font-semibold text-white text-sm mt-0.5">{{ v.label }}</p>
+    </div>
+    <span class="text-sky-300 font-bold text-base">{{ v.harga|rupiah }}<span class="text-xs text-slate-400 font-normal">/kg</span></span>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Tabel Antrean Aktif dengan Paginasi -->
+<div class="bg-[#0A192F] rounded-2xl border border-[#173252] overflow-hidden">
+  <div class="p-5 border-b border-[#173252] flex flex-wrap justify-between items-center gap-2">
+    <h2 class="font-bold text-white text-base">Antrean Sedang Diproses dan Siap Diambil</h2>
+    <span class="text-xs text-slate-300">{{ total_aktif }} cucian aktif</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-[#061121] text-slate-300 text-xs uppercase tracking-wider border-b border-[#173252]">
+          <th class="py-3.5 px-5">Kode Nota</th>
+          <th class="py-3.5 px-5">Pelanggan</th>
+          <th class="py-3.5 px-5">No. WA</th>
+          <th class="py-3.5 px-5">Layanan</th>
+          <th class="py-3.5 px-5">Estimasi Selesai</th>
+          <th class="py-3.5 px-5">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#173252]/70 text-sm">
+        {% for n in daftar %}
+        <tr class="hover:bg-[#0F2442] transition">
+          <td class="py-4 px-5 font-mono font-bold text-sky-300">
+            <a href="{{ url_for('publik.pelanggan', kode=n.kode) }}" class="hover:underline">{{ n.kode }}</a>
+          </td>
+          <td class="py-4 px-5 font-medium text-white">{{ n.nama_samar }}</td>
+          <td class="py-4 px-5 font-mono text-xs text-slate-300">{{ n.wa_samar }}</td>
+          <td class="py-4 px-5 text-slate-200">{{ n.layanan_label }}</td>
+          <td class="py-4 px-5 text-slate-300 text-xs">{{ n.estimasi }}</td>
+          <td class="py-4 px-5">
+            <span class="px-3 py-1 rounded-full text-xs font-medium border {{ n.badge }}">{{ n.status }}</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="py-10 text-center text-slate-400 text-sm">Belum ada antrean cucian aktif saat ini.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_halaman > 1 %}
+  <nav aria-label="Navigasi Halaman Antrean" class="px-5 py-3.5 bg-[#061121] border-t border-[#173252] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+    <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+    <div class="flex items-center gap-2">
+      {% if halaman > 1 %}
+      <a href="{{ url_for('publik.papan', halaman=halaman - 1) }}" class="px-3.5 py-2 min-h-[44px] inline-flex items-center rounded-lg bg-[#0A192F] border border-[#1E4068] hover:border-sky-400 text-white font-medium">
+        Sebelumnya
+      </a>
+      {% endif %}
+      {% if halaman < total_halaman %}
+      <a href="{{ url_for('publik.papan', halaman=halaman + 1) }}" class="px-3.5 py-2 min-h-[44px] inline-flex items-center rounded-lg bg-[#0A192F] border border-[#1E4068] hover:border-sky-400 text-white font-medium">
+        Berikutnya
+      </a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

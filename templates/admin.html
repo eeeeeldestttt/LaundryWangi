@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block konten %}
+<!-- Ringkasan Hari Ini -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+  <div class="bg-[#0A192F] p-5 rounded-2xl border border-[#173252]">
+    <p class="text-xs text-slate-300">Nota Masuk Hari Ini</p>
+    <p class="text-2xl font-bold text-white mt-1">{{ ringkas.nota }} <span class="text-xs font-normal text-slate-400">nota</span></p>
+    <p class="text-xs text-sky-300 mt-1">{{ ringkas.berat }} kg</p>
+  </div>
+  <a href="{{ url_for('admin.rekap') }}" class="bg-[#0A192F] p-5 rounded-2xl border border-[#173252] hover:border-teal-400/50 transition block">
+    <p class="text-xs text-slate-300">Uang Diterima Hari Ini</p>
+    <p class="text-2xl font-bold text-teal-300 mt-1">{{ ringkas.uang_masuk|rupiah }}</p>
+    <p class="text-xs text-slate-400 mt-1">Lihat rekap harian</p>
+  </a>
+  <a href="{{ url_for('admin.admin', filter='belum_lunas') }}" class="bg-[#0A192F] p-5 rounded-2xl border border-[#173252] hover:border-rose-400/50 transition block">
+    <p class="text-xs text-slate-300">Tagihan Belum Lunas</p>
+    <p class="text-2xl font-bold text-rose-300 mt-1">{{ ringkas.belum_total|rupiah }}</p>
+    <p class="text-xs text-slate-400 mt-1">{{ ringkas.belum_n }} nota</p>
+  </a>
+  <a href="{{ url_for('admin.admin', filter='pengingat') }}" class="bg-[#0A192F] p-5 rounded-2xl border border-[#173252] hover:border-amber-400/50 transition block">
+    <p class="text-xs text-slate-300">Perlu Diingatkan</p>
+    <p class="text-2xl font-bold text-amber-300 mt-1">{{ n_pengingat }} <span class="text-xs font-normal text-slate-400">nota</span></p>
+    <p class="text-xs text-slate-400 mt-1">Siap diambil &gt; {{ hari_pengingat }} hari</p>
+  </a>
+</div>
+
+<!-- Form Input Nota Baru -->
+<div class="bg-[#0A192F] p-6 rounded-2xl border border-[#173252]">
+  <h2 class="text-sm font-semibold uppercase tracking-wider text-sky-300 mb-4">Buat Nota Cucian Baru</h2>
+  <form method="post" action="{{ url_for('admin.tambah_nota') }}" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+    <input name="nama" aria-label="Nama Mahasiswa" placeholder="Nama Mahasiswa" required maxlength="60"
+           class="bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+    <input name="wa" aria-label="Nomor WhatsApp" placeholder="No. WA (0812...)" required inputmode="numeric"
+           class="bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+    <input name="berat" aria-label="Berat dalam kilogram" type="number" step="0.1" min="0.1" max="100" placeholder="Berat (kg)" required
+           class="bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+    <input name="jumlah" aria-label="Jumlah pakaian" type="number" min="1" max="{{ maks_pcs }}" placeholder="Jumlah (pcs)" required
+           class="bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+    <select name="layanan" aria-label="Paket Layanan"
+            class="bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+      {% for k, v in layanan.items() %}
+      <option value="{{ k }}">{{ v.label }} - {{ v.harga|rupiah }}/kg</option>
+      {% endfor %}
+    </select>
+    <select name="bayar" aria-label="Status Pembayaran"
+            class="bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+      <option value="">Bayar nanti</option>
+      {% for m in metode_bayar %}
+      <option value="{{ m }}">Lunas - {{ m }}</option>
+      {% endfor %}
+    </select>
+    <input name="catatan" aria-label="Catatan Cucian" placeholder="Catatan (opsional): mis. kemeja putih ada noda di lengan" maxlength="{{ maks_catatan }}"
+           class="md:col-span-5 bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+    <button type="submit"
+            class="bg-sky-400 hover:bg-sky-300 text-[#040B14] font-bold py-2.5 px-4 min-h-[44px] rounded-xl text-sm transition">
+      Simpan Nota
+    </button>
+  </form>
+</div>
+
+<!-- Tabel Manajemen Admin -->
+<div class="bg-[#0A192F] rounded-2xl border border-[#173252] overflow-hidden">
+  <div class="p-5 border-b border-[#173252] flex flex-wrap justify-between items-center gap-3">
+    <h2 class="font-bold text-white text-base">Kelola Seluruh Data Cucian</h2>
+    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+      {% for kunci, label in tab_filter %}
+      <a href="{{ url_for('admin.admin', filter=kunci, q=q or None) }}"
+         class="px-3.5 py-2 min-h-[44px] inline-flex items-center rounded-lg border transition {{ 'bg-sky-400/15 text-sky-300 border-sky-400/40 font-semibold' if filter_aktif == kunci else 'text-slate-300 border-[#1E4068] hover:text-white' }}">
+        {{ label }}
+      </a>
+      {% endfor %}
+      <span class="text-slate-300 ml-1">{{ total_hasil }} nota</span>
+    </div>
+  </div>
+
+  <!-- Pencarian -->
+  <form method="get" action="{{ url_for('admin.admin') }}" class="px-5 py-3 border-b border-[#173252] flex flex-wrap gap-2 items-center bg-[#061121]">
+    <input type="hidden" name="filter" value="{{ filter_aktif }}">
+    <label for="cari-nota" class="sr-only">Cari Nota</label>
+    <input id="cari-nota" type="search" name="q" value="{{ q }}" placeholder="Cari nama, kode nota, no. WA, atau catatan"
+           class="flex-1 min-w-[200px] bg-[#040B14] border border-[#1E4068] rounded-xl px-4 py-2.5 min-h-[44px] text-sm text-white focus:outline-none focus:border-sky-400">
+    <button type="submit" class="bg-sky-400 hover:bg-sky-300 text-[#040B14] font-bold py-2.5 px-5 min-h-[44px] rounded-xl text-sm transition">Cari</button>
+    {% if q %}<a href="{{ url_for('admin.admin', filter=filter_aktif) }}" class="px-3 py-2 min-h-[44px] inline-flex items-center text-xs text-slate-300 hover:text-white">Reset pencarian</a>{% endif %}
+  </form>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-[#061121] text-slate-300 text-xs uppercase tracking-wider border-b border-[#173252]">
+          <th class="py-3.5 px-4">Nota</th>
+          <th class="py-3.5 px-4">Pelanggan dan WA</th>
+          <th class="py-3.5 px-4">Layanan dan Berat</th>
+          <th class="py-3.5 px-4">Total dan Bayar</th>
+          <th class="py-3.5 px-4">Status</th>
+          <th class="py-3.5 px-4 text-right">Kontrol Admin</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#173252]/70 text-sm">
+        {% for n in daftar %}
+        <tr class="hover:bg-[#0F2442] transition">
+          <td class="py-4 px-4">
+            <span class="font-mono font-bold text-sky-300">{{ n.kode }}</span>
+            <div class="text-xs text-slate-400">Selesai: {{ n.estimasi }}</div>
+          </td>
+          <td class="py-4 px-4">
+            <div class="font-medium text-white">{{ n.nama }}</div>
+            <div class="text-xs font-mono text-teal-300">{{ n.wa }}</div>
+          </td>
+          <td class="py-4 px-4">
+            <div class="text-slate-100">{{ n.layanan_label }}</div>
+            <div class="text-xs text-slate-300">{{ n.berat }} kg{% if n.jumlah %} | {{ n.jumlah }} pcs{% endif %}</div>
+            {% if n.catatan %}<div class="text-xs text-slate-400 italic max-w-[200px]">{{ n.catatan }}</div>{% endif %}
+          </td>
+          <td class="py-4 px-4">
+            <div class="font-semibold text-white">{{ n.total|rupiah }}</div>
+            {% if n.lunas %}
+            <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-medium border {{ badge_lunas }}">Lunas | {{ n.metode_bayar }}</span>
+            {% else %}
+            <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-medium border {{ badge_belum }}">Belum Lunas</span>
+            {% endif %}
+          </td>
+          <td class="py-4 px-4">
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium border {{ n.badge }}">{{ n.status }}</span>
+            {% if n.perlu_ingat %}
+            <div class="text-xs text-amber-300 mt-1.5">{{ n.hari_menunggu }} hari belum diambil</div>
+            {% endif %}
+          </td>
+          <td class="py-4 px-4">
+            <div class="flex flex-wrap justify-end items-center gap-1.5">
+              {% if n.berikutnya %}
+              <form method="post" action="{{ url_for('admin.ubah_status', kode=n.kode) }}" class="inline">
+                <button type="submit" class="px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold bg-sky-950 text-sky-300 hover:bg-sky-900 border border-sky-400/40">
+                  Lanjut: {{ n.berikutnya }}
+                </button>
+              </form>
+              {% endif %}
+
+              {% if n.lunas %}
+              <form method="post" action="{{ url_for('admin.batal_bayar', kode=n.kode) }}" class="inline"
+                    onsubmit="return confirm('Batalkan pembayaran nota {{ n.kode }}?')">
+                <button type="submit" title="Batalkan pembayaran"
+                        class="px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold bg-[#061121] text-slate-200 hover:bg-[#143054] border border-[#1E4068]">
+                  Batal Bayar
+                </button>
+              </form>
+              {% else %}
+              <form method="post" action="{{ url_for('admin.bayar_nota', kode=n.kode) }}" class="inline-flex gap-1">
+                <select name="metode" aria-label="Metode pembayaran {{ n.kode }}"
+                        class="bg-[#040B14] border border-[#1E4068] rounded-lg px-2 py-2 min-h-[44px] text-xs text-white focus:outline-none focus:border-sky-400">
+                  {% for m in metode_bayar %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold bg-teal-950 text-teal-300 hover:bg-teal-900 border border-teal-400/40">
+                  Lunas
+                </button>
+              </form>
+              {% endif %}
+
+              <a href="{{ url_for('admin.edit_nota', kode=n.kode) }}"
+                 class="px-3 py-2 min-h-[44px] inline-flex items-center rounded-lg text-xs font-semibold bg-[#061121] text-slate-200 hover:bg-[#143054] border border-[#1E4068]">
+                Edit
+              </a>
+              <a href="{{ n.link_wa }}" target="_blank" rel="noopener"
+                 class="px-3 py-2 min-h-[44px] inline-flex items-center rounded-lg text-xs font-semibold bg-teal-950 text-teal-300 hover:bg-teal-900 border border-teal-400/40">
+                Kirim WA
+              </a>
+              {% if n.perlu_ingat %}
+              <a href="{{ n.link_wa_ingat }}" target="_blank" rel="noopener"
+                 class="px-3 py-2 min-h-[44px] inline-flex items-center rounded-lg text-xs font-semibold bg-amber-950 text-amber-300 hover:bg-amber-900 border border-amber-400/40">
+                Ingatkan
+              </a>
+              {% endif %}
+              <form method="post" action="{{ url_for('admin.hapus_nota', kode=n.kode) }}" class="inline"
+                    onsubmit="return confirm('Hapus permanen nota {{ n.kode }}?')">
+                <button type="submit" aria-label="Hapus nota {{ n.kode }}"
+                        class="px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-500/40">
+                  Hapus
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="py-10 text-center text-slate-400 text-sm">Tidak ada nota yang cocok.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_halaman > 1 %}
+  <nav aria-label="Navigasi Halaman Admin" class="px-5 py-3.5 bg-[#061121] border-t border-[#173252] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+    <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+    <div class="flex items-center gap-2">
+      {% if halaman > 1 %}
+      <a href="{{ url_for('admin.admin', filter=filter_aktif, q=q or None, halaman=halaman - 1) }}"
+         class="px-3.5 py-2 min-h-[44px] inline-flex items-center rounded-lg bg-[#0A192F] border border-[#1E4068] hover:border-sky-400 text-white font-medium">
+        Sebelumnya
+      </a>
+      {% endif %}
+      {% if halaman < total_halaman %}
+      <a href="{{ url_for('admin.admin', filter=filter_aktif, q=q or None, halaman=halaman + 1) }}"
+         class="px-3.5 py-2 min-h-[44px] inline-flex items-center rounded-lg bg-[#0A192F] border border-[#1E4068] hover:border-sky-400 text-white font-medium">
+        Berikutnya
+      </a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
