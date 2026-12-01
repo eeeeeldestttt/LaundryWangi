@@ -7,7 +7,6 @@ FORMAT_WAKTU = "%Y-%m-%d %H:%M"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR", BASE_DIR)
 FILE_CSV = os.path.join(DATA_DIR, "data_laundry.csv")
-FILE_KODE = os.path.join(DATA_DIR, "kode_terakhir.txt")
 FILE_KUNCI = os.path.join(DATA_DIR, "data_laundry.lock")
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "ganti-kunci-rahasia-laundry-bwi")

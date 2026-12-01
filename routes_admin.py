@@ -1,6 +1,7 @@
 from datetime import datetime
 from functools import wraps
 import math
+import os
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
@@ -9,6 +10,7 @@ from config import (
     BADGE_BELUM,
     BADGE_LUNAS,
     BADGE_STYLE,
+    DATA_DIR,
     FORMAT_WAKTU,
     HARI_PENGINGAT,
     LAYANAN,
@@ -365,7 +367,11 @@ def batal_bayar(kode):
 @wajib_admin
 def hapus_nota(kode):
     with kunci_data():
-        tulis_data([d for d in baca_data() if d["kode"] != kode])
+        sisa_data = [d for d in baca_data() if d["kode"] != kode]
+        tulis_data(sisa_data)
+        file_kode_lama = os.path.join(DATA_DIR, "kode_terakhir.txt")
+        if os.path.exists(file_kode_lama):
+            os.remove(file_kode_lama)
     flash(f"Nota {kode} telah dihapus.")
     return redirect(url_for("admin.admin"))
 

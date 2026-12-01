@@ -12,7 +12,6 @@ from config import (
     BASE_URL,
     DATA_DIR,
     FILE_CSV,
-    FILE_KODE,
     FILE_KUNCI,
     FORMAT_WAKTU,
     KOLOM,
@@ -104,14 +103,9 @@ def nomor_kode(kode):
 
 
 def buat_kode_nota(data):
+    """Menghitung nomor nota berikutnya dari data aktif di CSV (kembali ke LND-001 jika kosong)."""
     terakhir = max((nomor_kode(d["kode"]) for d in data), default=0)
-    try:
-        with open(FILE_KODE, encoding="utf-8") as f:
-            terakhir = max(terakhir, int(f.read().strip()))
-    except (OSError, ValueError):
-        pass
     baru = terakhir + 1
-    _tulis_atomik(FILE_KODE, lambda f: f.write(str(baru)))
     return f"LND-{baru:03d}"
 
 
